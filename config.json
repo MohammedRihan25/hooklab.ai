@@ -1,0 +1,29 @@
+{
+  "channel_name": "Prime Pulse Clips",
+  "default_niche": "Speed, Ronaldo, MrBeast & Viral Culture",
+  "aspect_ratio": "9:16",
+  "resolution": "1080x1920",
+  "default_voice": "en-US-ChristopherNeural",
+  "approval_port": 5050,
+  "default_staging_privacy": "private",
+  "auto_burn_captions": true,
+  "caption_style": "word_by_word_highlight",
+  "highlight_color": "#00F0FF",
+  "youtube_credentials_path": "client_secret.json",
+  "target_phone": "+918317487020",
+  "shorts_per_day": 3,
+  "schedule_slots_ist": [
+    "12:00",
+    "16:30",
+    "20:30"
+  ],
+  "callmebot_api_key": "",
+  "enable_split_screen": true,
+  "enable_kinetic_captions": true,
+  "enable_audio_boost": true,
+  "enable_watchdog": true,
+  "default_broll": "subway_surfers",
+  "watchdog_interval_minutes": 15,
+  "telegram_bot_token": "8928982083:AAE7IQAVobSqVNVWqvWtGgQQDPPXMOKktUQ",
+  "telegram_chat_id": "5873358900"
+}
