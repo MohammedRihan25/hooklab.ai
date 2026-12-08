@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pricing & Plans - HookLab Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #09090b; color: #f4f4f5; font-family: 'Inter', sans-serif; min-height: 100vh; padding: 36px 20px; }
+    .container { max-width: 1080px; margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 36px; flex-wrap: wrap; gap: 12px; }
+    .brand { font-size: 1.35rem; font-weight: 800; color: #34d399; text-decoration: none; }
+    .nav-links { display: flex; gap: 12px; align-items: center; font-size: 0.86rem; }
+    .nav-links a { color: #d4d4d8; text-decoration: none; padding: 7px 14px; border-radius: 8px; background: #18181b; border: 1px solid rgba(255,255,255,0.08); }
+    .hero { text-align: center; margin-bottom: 32px; }
+    .hero h1 { font-size: 2.2rem; font-weight: 800; margin-bottom: 10px; }
+    .hero p { color: #a1a1aa; font-size: 1rem; }
+    .currency-toggle { display: inline-flex; background: #121215; border: 1px solid rgba(255,255,255,0.1); border-radius: 9999px; padding: 4px; margin-top: 18px; }
+    .currency-btn { border: none; background: transparent; color: #a1a1aa; padding: 7px 18px; border-radius: 9999px; font-weight: 700; cursor: pointer; font-size: 0.84rem; }
+    .currency-btn.active { background: #10b981; color: #fff; }
+    .quota-banner { background: #121215; border: 1px solid rgba(16,185,129,0.3); border-radius: 12px; padding: 14px 20px; margin-bottom: 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; }
+    .plan-card { background: #121215; border: 1px solid rgba(255,255,255,0.09); border-radius: 16px; padding: 28px; display: flex; flex-direction: column; justify-content: space-between; }
+    .plan-card.popular { border-color: #10b981; box-shadow: 0 0 30px rgba(16,185,129,0.12); }
+    .badge { display: inline-block; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; color: #10b981; background: rgba(16,185,129,0.12); padding: 3px 10px; border-radius: 9999px; margin-bottom: 10px; }
+    .plan-name { font-size: 1.25rem; font-weight: 800; margin-bottom: 6px; }
+    .price { font-size: 2.1rem; font-weight: 800; margin: 12px 0; }
+    .price span { font-size: 0.9rem; font-weight: 500; color: #a1a1aa; }
+    ul { list-style: none; margin: 16px 0 24px 0; }
+    li { font-size: 0.88rem; color: #d4d4d8; margin-bottom: 9px; }
+    .btn { width: 100%; padding: 12px; border-radius: 10px; border: none; font-weight: 700; font-size: 0.92rem; cursor: pointer; }
+    .btn-primary { background: #10b981; color: #fff; }
+    .btn-secondary { background: #27272a; color: #f4f4f5; }
+    .btn:disabled { opacity: 0.55; cursor: default; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <a href="/" class="brand">HookLab</a>
+      <div class="nav-links">
+        <a href="/">Studio</a>
+        {% if current_user %}
+          <span style="color:#a1a1aa;">{{ current_user.email }} ({{ current_user.plan.name }})</span>
+          <a href="/logout">Log out</a>
+        {% else %}
+          <a href="/login">Log in</a>
+          <a href="/signup" style="background:#10b981;color:#fff;border-color:#10b981;">Sign up free</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="hero">
+      <h1>Turn Long Videos into Viral Shorts — Monthly</h1>
+      <p>Opus-level AI Virality Scoring, 2-Speaker Auto Split-Screen, Hormozi Captions & 1-Click Scheduling.</p>
+      <div class="currency-toggle">
+        <button class="currency-btn active" id="btnINR" onclick="setCurrency('INR')">INR (₹)</button>
+        <button class="currency-btn" id="btnUSD" onclick="setCurrency('USD')">USD ($)</button>
+      </div>
+    </div>
+
+    {% if current_user %}
+      <div class="quota-banner">
+        <div>
+          <strong style="color:#34d399;">Current Plan: {{ current_user.plan.name }}</strong>
+          <div style="font-size:0.84rem;color:#a1a1aa;margin-top:2px;">
+            Monthly Usage: {{ current_user.minutes_used|round(1) }} / {{ current_user.minutes_quota }} mins used ({{ current_user.minutes_remaining|round(1) }} mins remaining)
+          </div>
+        </div>
+        {% if not billing_caps.razorpay_enabled and not billing_caps.stripe_enabled %}
+          <span style="font-size:0.75rem;background:rgba(250,204,21,0.14);color:#facc15;padding:4px 10px;border-radius:8px;font-weight:600;">
+            Sandbox Billing Mode (Add Razorpay/Stripe keys in .env to go live)
+          </span>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="grid">
+      {% for pid in ['free', 'creator', 'pro'] %}
+        {% set p = plans[pid] %}
+        <div class="plan-card {{ 'popular' if pid == 'creator' else '' }}">
+          <div>
+            {% if pid == 'creator' %}<span class="badge">Most Popular</span>{% endif %}
+            <div class="plan-name">{{ p.name }}</div>
+            <div class="price" data-inr="₹{{ p.price_inr }}" data-usd="${{ p.price_usd }}">
+              ₹{{ p.price_inr }} <span>/ month</span>
+            </div>
+            <ul>
+              {% for feat in p.features %}
+                <li>✓ {{ feat }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div>
+            {% if pid == 'free' %}
+              {% if current_user %}
+                <button class="btn btn-secondary" disabled>{{ 'Current Plan' if current_user.plan_id == 'free' else 'Included' }}</button>
+              {% else %}
+                <a href="/signup" class="btn btn-secondary" style="display:block;text-align:center;text-decoration:none;">Start Free Trial</a>
+              {% endif %}
+            {% else %}
+              {% if current_user and current_user.plan_id == pid %}
+                <button class="btn btn-secondary" disabled>✓ Active Plan</button>
+              {% else %}
+                <button class="btn btn-primary" onclick="startCheckout('{{ pid }}')">
+                  Upgrade to {{ p.name }}
+                </button>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <script>
+    let activeCurrency = 'INR';
+    function setCurrency(curr) {
+      activeCurrency = curr;
+      document.getElementById('btnINR').classList.toggle('active', curr === 'INR');
+      document.getElementById('btnUSD').classList.toggle('active', curr === 'USD');
+      document.querySelectorAll('.price').forEach(el => {
+        const val = curr === 'INR' ? el.dataset.inr : el.dataset.usd;
+        el.innerHTML = val + ' <span>/ month</span>';
+      });
+    }
+
+    async function startCheckout(planId) {
+      const provider = activeCurrency === 'INR' ? 'razorpay' : 'stripe';
+      const res = await fetch('/api/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan_id: planId, provider, currency: activeCurrency })
+      });
+      const data = await res.json();
+      if (res.status === 401) {
+        window.location.href = '/signup';
+        return;
+      }
+      if (!res.ok || data.error) {
+        alert(data.error || 'Checkout failed');
+        return;
+      }
+      if (data.mode === 'stripe' && data.checkout_url) {
+        window.location.href = data.checkout_url;
+      } else if (data.mode === 'sandbox') {
+        alert(data.message);
+        window.location.reload();
+      } else if (data.mode === 'razorpay' && typeof Razorpay !== 'undefined') {
+        const rzp = new Razorpay({
+          key: data.key_id,
+          amount: data.amount,
+          currency: data.currency,
+          name: 'HookLab Studio',
+          description: data.plan_name + ' Monthly Subscription',
+          order_id: data.order_id,
+          handler: async function (resp) {
+            const vr = await fetch('/api/billing/razorpay/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                plan_id: planId,
+                razorpay_order_id: resp.razorpay_order_id,
+                razorpay_payment_id: resp.razorpay_payment_id,
+                razorpay_signature: resp.razorpay_signature
+              })
+            });
+            const vd = await vr.json();
+            if (vr.ok && vd.success) {
+              window.location.reload();
+            } else {
+              alert(vd.error || 'Payment verification failed');
+            }
+          }
+        });
+        rzp.open();
+      }
+    }
+  </script>
+</body>
+</html>

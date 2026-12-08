@@ -13,11 +13,8 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 
 def load_config():
-    config_path = BASE_DIR / "config.json"
-    if config_path.exists():
-        with open(config_path, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return {}
+    import config_loader
+    return config_loader.load_config()
 
 def send_telegram(message, photo_path=None):
     """
@@ -54,6 +51,16 @@ def send_telegram(message, photo_path=None):
     except Exception as e:
         print(f"[TELEGRAM ERROR] Failed to send message: {e}")
         return {"success": False, "error": str(e)}
+
+def notify_ab_title_rotated(old_title, new_title, views, age_hours):
+    msg = (
+        f"🎯 <b>[A/B TITLE REVIVER] Fresh Algorithm Push! ⚡</b>\n\n"
+        f"Initial title had low traction ({views} views in {age_hours}h):\n"
+        f"❌ <b>Old:</b> {old_title}\n"
+        f"✅ <b>Rotated to Variant #2:</b> {new_title}\n\n"
+        f"🚀 YouTube recommendation update transmitted!"
+    )
+    return send_telegram(msg)
 
 if __name__ == "__main__":
     print("Telegram notifier module ready.")

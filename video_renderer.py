@@ -9,6 +9,8 @@ import subprocess
 import json
 from PIL import Image, ImageDraw, ImageFont
 
+import ffmpeg_utils
+
 WIDTH = 1080
 HEIGHT = 1920
 FPS = 30
@@ -171,19 +173,21 @@ def render_video(timing_manifest, narration_audio_path, output_mp4_path, temp_di
 
     print("[RENDER] Encoding final MP4 with synchronized audio and h264 stream...")
 
-    # Run FFmpeg to create MP4
-    ffmpeg_cmd = [
-        "ffmpeg", "-y",
-        "-f", "concat", "-safe", "0", "-i", "concat.txt",
-        "-i", os.path.abspath(narration_audio_path),
-        "-c:v", "libx264", "-pix_fmt", "yuv420p",
-        "-r", str(FPS),
-        "-c:a", "aac", "-b:a", "192k",
-        "-shortest",
-        os.path.abspath(output_mp4_path)
-    ]
-
-    res = subprocess.run(ffmpeg_cmd, cwd=frames_dir, capture_output=True, text=True)
+    # Run FFmpeg to create MP4 (NVENC when available, CPU fallback)
+    res = ffmpeg_utils.run_ffmpeg_h264(
+        lambda encode_args: [
+            "ffmpeg", "-y",
+            "-f", "concat", "-safe", "0", "-i", "concat.txt",
+            "-i", os.path.abspath(narration_audio_path),
+            *encode_args,
+            "-r", str(FPS),
+            "-c:a", "aac", "-b:a", "192k",
+            "-shortest",
+            os.path.abspath(output_mp4_path),
+        ],
+        quality=21,
+        label="video_renderer",
+    )
     if res.returncode != 0:
         print("[RENDER ERROR] FFmpeg error:", res.stderr[-500:])
         raise RuntimeError("FFmpeg encoding failed.")

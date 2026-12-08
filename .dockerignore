@@ -1,0 +1,10 @@
+.env
+*.pickle
+ig_session*.json
+output/
+staged/
+staged_speed/
+staged_users/
+__pycache__/
+*.pyc
+cloudflared.exe

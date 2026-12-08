@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HookLab — AI Video Clipping & Reframe Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #08080a;
+      --surface: #111115;
+      --surface-2: #18181e;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --dim: #71717a;
+      --green: #10b981;
+      --purple: #7c3aed;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    svg.icon {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    @keyframes auraFloat {
+      0%, 100% { transform: translate(-50%, 0) scale(1); opacity: 0.55; }
+      50% { transform: translate(-48%, -12px) scale(1.06); opacity: 0.8; }
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    @keyframes trackBoxSlide {
+      0%, 100% { left: 16%; }
+      35% { left: 48%; }
+      70% { left: 28%; }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(8, 8, 10, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--purple), var(--green));
+      display: grid;
+      place-items: center;
+      color: #fff;
+    }
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.16s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
+    }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.18s ease;
+    }
+    .btn:hover { border-color: var(--border-strong); background: #23232b; transform: translateY(-1px); }
+    .btn-primary {
+      background: #ffffff;
+      color: #09090b;
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: #e4e4e7; border-color: #e4e4e7; }
+    .btn-sm { padding: 6px 11px; font-size: 0.78rem; border-radius: 8px; }
+    .btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    .btn-ghost:hover { color: var(--danger); background: rgba(239, 68, 68, 0.1); transform: none; }
+
+    .container { max-width: 1220px; margin: 0 auto; padding: 34px 24px 64px; position: relative; }
+
+    /* Opus.pro Hero with Subtle Animated Aura */
+    .hero-wrap { position: relative; margin-bottom: 34px; }
+    .hero-aura {
+      position: absolute;
+      top: -40px;
+      left: 50%;
+      width: 680px;
+      height: 220px;
+      background: radial-gradient(ellipse at center, rgba(124, 58, 237, 0.22), rgba(16, 185, 129, 0.12) 45%, transparent 72%);
+      filter: blur(36px);
+      pointer-events: none;
+      animation: auraFloat 8s ease-in-out infinite;
+    }
+    .hero-box {
+      position: relative;
+      background: rgba(17, 17, 21, 0.9);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 34px 28px 28px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      animation: fadeSlideUp 0.35s ease;
+    }
+    .mode-pills {
+      display: inline-flex;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 9999px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .mode-pill {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .mode-pill.active {
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.35), rgba(16, 185, 129, 0.25));
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .hero-box h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      margin-bottom: 8px;
+      background: linear-gradient(180deg, #ffffff 0%, #a1a1aa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-box p { color: var(--muted); font-size: 0.9rem; margin-bottom: 22px; }
+
+    .url-bar {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 13px;
+      padding: 6px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .url-bar:focus-within {
+      border-color: rgba(124, 58, 237, 0.75);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.16);
+    }
+    .url-input {
+      flex: 1;
+      min-width: 240px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.9rem;
+      padding: 9px 12px;
+      outline: none;
+    }
+    .options-row {
+      max-width: 880px;
+      margin: 12px auto 0;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .select-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .select-pill:hover { border-color: var(--border-strong); }
+
+    /* Job Progress Stepper */
+    #jobProgressCard {
+      display: none;
+      background: var(--surface);
+      border: 1px solid rgba(124, 58, 237, 0.45);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 26px;
+      animation: fadeSlideUp 0.25s ease;
+    }
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 0.72rem;
+      color: var(--dim);
+    }
+    .step-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .step-item.active { border-color: var(--green); color: var(--text); }
+    .step-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+    .step-item.active .step-dot { background: var(--green); animation: pulseDot 1.2s infinite; }
+    .progress-track {
+      height: 6px;
+      background: var(--bg);
+      border-radius: 9999px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 5%;
+      background: linear-gradient(90deg, var(--purple), var(--green));
+      transition: width 0.4s ease;
+    }
+
+    .section-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .section-title { font-size: 1rem; font-weight: 600; color: var(--text); }
+
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+      animation: fadeSlideUp 0.3s ease;
+    }
+    .card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+    .video-viewport {
+      position: relative;
+      background: #000;
+      aspect-ratio: 9 / 16;
+      width: 100%;
+    }
+    .video-viewport video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .score-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(10, 10, 12, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #34d399;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      z-index: 3;
+    }
+    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .video-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.35;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pillar-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.68rem;
+      color: var(--dim);
+      text-align: center;
+    }
+    .pillar-row b { display: block; color: var(--text); font-size: 0.76rem; margin-top: 2px; font-weight: 600; }
+    .viral-reason { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+    .card-actions { margin-top: auto; display: flex; gap: 6px; padding-top: 6px; flex-wrap: wrap; }
+
+    /* Interactive Opus.pro "Reframe Anything" Showcase */
+    .showcase-section {
+      margin-top: 42px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+    }
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 24px;
+      align-items: center;
+      margin-top: 18px;
+    }
+    @media (max-width: 860px) { .showcase-grid { grid-template-columns: 1fr; } }
+    .demo-stage {
+      background: radial-gradient(circle at 30% 30%, #1e1b4b, #09090b 75%);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      height: 270px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .demo-subject {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      opacity: 0.32;
+      position: absolute;
+      left: 24%;
+      top: 30%;
+      transition: all 0.6s ease;
+    }
+    .demo-subject-2 {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #34d399);
+      opacity: 0.32;
+      position: absolute;
+      right: 22%;
+      top: 30%;
+      transition: all 0.6s ease;
+    }
+    .demo-crop-frame {
+      position: absolute;
+      top: 12px;
+      bottom: 12px;
+      width: 138px;
+      border: 2px solid var(--green);
+      border-radius: 12px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+      animation: trackBoxSlide 5.5s ease-in-out infinite;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 12px 8px;
+      text-align: center;
+      transition: width 0.35s ease;
+    }
+    .demo-crop-label {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--green);
+      background: rgba(8, 8, 10, 0.85);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .demo-caption {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #fff;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+    }
+    .demo-caption span { color: #00ff7f; }
+    .feature-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 22px;
+    }
+    .feat-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      transition: border-color 0.18s ease;
+    }
+    .feat-card:hover { border-color: var(--border-strong); }
+    .feat-card h4 { font-size: 0.84rem; margin-bottom: 4px; font-weight: 600; }
+    .feat-card p { font-size: 0.76rem; color: var(--muted); line-height: 1.45; }
+
+    .empty-box {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 24px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: 14px;
+      color: var(--muted);
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(6px);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 24px;
+      width: 100%;
+      max-width: 400px;
+    }
+    .modal h3 { font-size: 1.05rem; margin-bottom: 6px; }
+    .modal input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 0.86rem;
+    }
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      display: none;
+      z-index: 80;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="/" class="brand">
+      <span class="brand-mark">
+        <svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </span>
+      <span>HookLab</span>
+    </a>
+
+    <div class="nav-tabs">
+      <button class="tab-btn active" id="tab-btn-queue" onclick="switchTab('tab-queue')">
+        Clips ({{ total_queue_count }})
+      </button>
+      <button class="tab-btn" id="tab-btn-vault" onclick="switchTab('tab-vault')">
+        Published ({{ total_vault_count }})
+      </button>
+      <a href="/pricing" class="tab-btn">Plans</a>
+    </div>
+
+    <div class="header-right">
+      <button class="btn btn-sm" onclick="openScheduleModal()">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Schedule
+      </button>
+      {% if is_owner_ui %}
+      <button class="btn btn-sm" onclick="openAiEnginesModal()">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        AI Engines
+        <span id="aiStatusDot" style="width:6px;height:6px;border-radius:50%;background:{{ '#10b981' if llm_configured else '#f59e0b' }};"></span>
+      </button>
+      {% endif %}
+      <button class="btn btn-sm" onclick="openBrandKitModal()">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+        Brand Kit
+      </button>
+      <button class="btn btn-sm" onclick="openChannelsModal()">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        Channels
+        {% if is_connected %}<span style="width:6px;height:6px;border-radius:50%;background:#10b981;"></span>{% endif %}
+      </button>
+      {% if current_user %}
+        <a href="/pricing" class="btn btn-sm">
+          {{ current_user.plan.name }} · {{ current_user.minutes_remaining|round(0)|int }}m left
+        </a>
+        <a href="/logout" class="btn btn-sm btn-ghost">Log out</a>
+      {% else %}
+        <a href="/login" class="btn btn-sm">Log in</a>
+        <a href="/signup" class="btn btn-sm btn-primary">Start free</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero-wrap">
+      <div class="hero-aura"></div>
+      <section class="hero-box">
+        <div class="mode-pills">
+          <button type="button" class="mode-pill active" onclick="selectMode(this, 'clip')">AI Clipping</button>
+          <button type="button" class="mode-pill" onclick="selectMode(this, 'reframe')">Reframe Anything</button>
+          <button type="button" class="mode-pill" onclick="selectMode(this, 'captions')">AI Captions (99+)</button>
+          <button type="button" class="mode-pill" onclick="selectMode(this, 'topic')">Clip Anything</button>
+        </div>
+
+        <h1>One long video. Ten viral clips.</h1>
+        <p id="modeSubtitle">AI Virality Scoring, Face & Motion Reframing, and dynamic captions in 99+ languages.</p>
+
+        <div class="url-bar">
+          <input type="text" id="clipUrl" class="url-input" placeholder="Paste any YouTube video, podcast, or stream URL...">
+          <input type="file" id="videoFileInput" accept=".mp4,.mov,.mkv,.webm" style="display:none;" onchange="submitUploadedVideo(this.files[0])">
+          <button class="btn btn-sm" type="button" onclick="document.getElementById('videoFileInput').click()" title="Upload MP4/MOV file">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Upload MP4
+          </button>
+          <button class="btn btn-primary" id="generateBtn" onclick="submitSmartClips()">
+            Get clips
+          </button>
+        </div>
+
+        <div class="options-row">
+          <select id="clipCountSelect" class="select-pill">
+            <option value="4" selected>4 Clips (Auto Highlights)</option>
+            <option value="1">1 Clip (Custom Timestamp)</option>
+            <option value="6">6 Clips</option>
+            <option value="8">8 Clips</option>
+          </select>
+
+          <input type="text" id="clipStart" class="select-pill" style="width: 100px; text-align: center; display: none;" value="00:01:00" placeholder="00:01:00">
+
+          <select id="languageSelect" class="select-pill" onchange="toggleConfig('caption_language', this.value)">
+            <option value="auto" {% if config.get('caption_language', 'auto') == 'auto' %}selected{% endif %}>Language: Auto-Detect (99+)</option>
+            <option value="en" {% if config.get('caption_language') == 'en' %}selected{% endif %}>English</option>
+            <option value="hi" {% if config.get('caption_language') == 'hi' %}selected{% endif %}>Hindi</option>
+            <option value="ur" {% if config.get('caption_language') == 'ur' %}selected{% endif %}>Urdu</option>
+            <option value="ar" {% if config.get('caption_language') == 'ar' %}selected{% endif %}>Arabic</option>
+            <option value="es" {% if config.get('caption_language') == 'es' %}selected{% endif %}>Spanish</option>
+            <option value="fr" {% if config.get('caption_language') == 'fr' %}selected{% endif %}>French</option>
+            <option value="pt" {% if config.get('caption_language') == 'pt' %}selected{% endif %}>Portuguese</option>
+            <option value="de" {% if config.get('caption_language') == 'de' %}selected{% endif %}>German</option>
+            <option value="ja" {% if config.get('caption_language') == 'ja' %}selected{% endif %}>Japanese</option>
+          </select>
+
+          <select id="taskSelect" class="select-pill" onchange="toggleConfig('caption_task', this.value)">
+            <option value="transcribe" {% if config.get('caption_task', 'transcribe') == 'transcribe' %}selected{% endif %}>Captions: Original Language</option>
+            <option value="translate" {% if config.get('caption_task') == 'translate' %}selected{% endif %}>Captions: Translate to English</option>
+          </select>
+
+          <select id="subtitlePresetSelect" class="select-pill" onchange="toggleConfig('subtitle_preset', this.value)">
+            <option value="opus_hormozi" {% if config.get('subtitle_preset', 'opus_hormozi') == 'opus_hormozi' %}selected{% endif %}>Style: Hormozi Pro</option>
+            <option value="neon_kinetic" {% if config.get('subtitle_preset') == 'neon_kinetic' %}selected{% endif %}>Style: Neon Kinetic</option>
+            <option value="organic_handwritten" {% if config.get('subtitle_preset') == 'organic_handwritten' %}selected{% endif %}>Style: Handwritten</option>
+            <option value="minimalist_glow" {% if config.get('subtitle_preset') == 'minimalist_glow' %}selected{% endif %}>Style: Minimalist</option>
+          </select>
+
+          <select id="layoutSelect" class="select-pill">
+            <option value="auto" selected>Layout: Auto Reframe</option>
+            <option value="full_screen">Layout: Full Crop</option>
+            <option value="split_screen">Layout: Split Screen</option>
+          </select>
+
+          <select id="aspectRatioSelect" class="select-pill" onchange="toggleConfig('aspect_ratio', this.value)">
+            <option value="9:16" {% if config.get('aspect_ratio', '9:16') == '9:16' %}selected{% endif %}>Ratio: 9:16 Vertical</option>
+            <option value="1:1" {% if config.get('aspect_ratio') == '1:1' %}selected{% endif %}>Ratio: 1:1 Square</option>
+            <option value="16:9" {% if config.get('aspect_ratio') == '16:9' %}selected{% endif %}>Ratio: 16:9 Landscape</option>
+          </select>
+        </div>
+
+        <div style="max-width: 820px; margin: 10px auto 0;">
+          <input type="text" id="topicPromptInput" class="select-pill" style="width: 100%; text-align: left; padding: 8px 14px;" placeholder="Optional topic filter: e.g. Find moments about business, money, goals, funny reactions...">
+        </div>
+      </section>
+    </div>
+
+    <div id="jobProgressCard">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.84rem;">
+        <strong id="jobSourceTitle">Processing video...</strong>
+        <span id="jobPctLabel" style="color:var(--green); font-weight:600;">0%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressBarFill"></div></div>
+      <div id="currentSubStep" style="font-size:0.76rem; color:var(--muted);">Analyzing audio peaks and speaker framing...</div>
+      <div class="stepper">
+        <div class="step-item active" id="st-ingest"><span class="step-dot"></span><span>1. Ingest</span></div>
+        <div class="step-item" id="st-transcribe"><span class="step-dot"></span><span>2. Transcribe</span></div>
+        <div class="step-item" id="st-reframe"><span class="step-dot"></span><span>3. AI Reframe</span></div>
+        <div class="step-item" id="st-render"><span class="step-dot"></span><span>4. Render</span></div>
+      </div>
+    </div>
+
+    <div id="tab-queue" class="tab-content">
+      <div class="section-bar">
+        <div class="section-title">Generated Clips</div>
+        <div style="display:flex; gap:8px;">
+          <a href="/?channel={{ active_channel }}" class="btn btn-sm">Newest</a>
+          <a href="/?channel={{ active_channel }}&sort=virality" class="btn btn-sm">Top Virality Score</a>
+        </div>
+      </div>
+
+      <div class="video-grid">
+        {% if staged_items %}
+          {% for item in staged_items %}
+            <div class="card" id="card-{{ item.id }}">
+              <div class="video-viewport" style="aspect-ratio: {{ (item.aspect_ratio or '9:16').replace(':', ' / ') }};">
+                {% if item.virality_score %}
+                  <div class="score-badge">
+                    {{ item.virality_score.overall_score }} / 100
+                  </div>
+                {% endif %}
+                <video controls preload="metadata" poster="/thumbnail/{{ item.id }}?v={{ item.created_at }}">
+                  <source src="/video/{{ item.id }}?v={{ item.created_at }}" type="video/mp4">
+                </video>
+              </div>
+
+              <div class="card-body">
+                <div class="video-title" id="title-{{ item.id }}" onclick="promptRename('{{ item.id }}')" title="Click to rename">
+                  <span>{{ item.title }}</span>
+                  <svg class="icon" style="color:var(--dim);margin-top:2px;" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </div>
+
+                {% if item.virality_score %}
+                  <div class="pillar-row">
+                    <div>Hook<b>{{ item.virality_score.breakdown.hook }}</b></div>
+                    <div>Flow<b>{{ item.virality_score.breakdown.flow }}</b></div>
+                    <div>Hype<b>{{ item.virality_score.breakdown.engagement }}</b></div>
+                    <div>Trend<b>{{ item.virality_score.breakdown.trend }}</b></div>
+                  </div>
+                  <div class="viral-reason">{{ item.virality_score.summary }}</div>
+                {% endif %}
+
+                <div id="slot-{{ item.id }}" onclick="openClipScheduleModal('{{ item.id }}', '{{ item.publish_at or '' }}')" style="font-size:0.74rem; color:var(--green); margin-bottom:10px; cursor:pointer; display:flex; align-items:center; gap:5px;" title="Click to change schedule time">
+                  <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <span>{{ item.scheduled_display or 'Set schedule time' }}</span>
+                </div>
+
+                <div class="card-actions">
+                  <button class="btn btn-sm" onclick="openCaptionEditor('{{ item.id }}')" title="Edit captions & style">
+                    Captions
+                  </button>
+                  <button class="btn btn-sm" onclick="openClipScheduleModal('{{ item.id }}', '{{ item.publish_at or '' }}')" title="Pick custom date & time">
+                    Schedule
+                  </button>
+                  <a href="/video/{{ item.id }}?download=1" class="btn btn-sm" style="flex:1;">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Export
+                  </a>
+                  <button class="btn btn-primary btn-sm" style="flex:1;" onclick="publishNow('{{ item.id }}')">
+                    Publish
+                  </button>
+                  <button class="btn btn-sm btn-ghost" onclick="deleteVideo('{{ item.id }}')" title="Delete clip">
+                    <svg class="icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-box">
+            <h3 style="color:var(--text); margin-bottom:6px; font-size:1rem;">No clips in workspace</h3>
+            <p style="font-size:0.86rem;">Paste a video link or upload an MP4 above to generate scored vertical clips.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Interactive Opus.pro Style "Reframe Anything" Showcase -->
+      <section class="showcase-section">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h2 style="font-size:1.1rem; font-weight:700;">Reframe Anything Engine</h2>
+            <p style="font-size:0.82rem; color:var(--muted); margin-top:2px;">Live preview of how HookLab tracks faces, 2-person interviews, and moving sports/action subjects.</p>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="setDemoMode('speaker')">Active Speaker (9:16)</button>
+            <button class="btn btn-sm" onclick="setDemoMode('split')">2-Speaker Split</button>
+            <button class="btn btn-sm" onclick="setDemoMode('motion')">Sports / Motion</button>
+            <button class="btn btn-sm" onclick="setDemoMode('square')">Square (1:1)</button>
+          </div>
+        </div>
+
+        <div class="showcase-grid">
+          <div class="demo-stage" id="demoStage">
+            <div class="demo-subject" id="demoSub1"></div>
+            <div class="demo-subject-2" id="demoSub2"></div>
+            <div class="demo-crop-frame" id="demoFrame">
+              <div class="demo-crop-label" id="demoLabel">AI FACE LOCK · 9:16</div>
+              <div class="demo-caption" id="demoCaption">THIS CHANGES <span>EVERYTHING</span></div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div style="background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--muted);">SAMPLE VIRALITY BREAKDOWN</span>
+                <span style="font-size:0.85rem; font-weight:800; color:var(--green);">94 / 100 (S)</span>
+              </div>
+              <div class="pillar-row">
+                <div>Hook<b>24/25</b></div>
+                <div>Flow<b>24/25</b></div>
+                <div>Hype<b>23/25</b></div>
+                <div>Trend<b>23/25</b></div>
+              </div>
+            </div>
+            <div style="font-size:0.82rem; color:var(--muted); line-height:1.55;" id="demoExplain">
+              HookLab samples keyframes across your 16:9 video, locks smoothly onto the active speaker, removes 0.75s+ dead air, and burns high-retention Hormozi captions.
+            </div>
+          </div>
+        </div>
+
+        <div class="feature-cards">
+          <div class="feat-card">
+            <h4>99+ Languages & Translate</h4>
+            <p>Auto-detects Hindi, Urdu, Arabic, Spanish, English, and more — or translates directly into English captions.</p>
+          </div>
+          <div class="feat-card">
+            <h4>Motion Reframe Fallback</h4>
+            <p>No face on screen? OpenCV motion tracking follows the fastest moving ball, player, or product automatically.</p>
+          </div>
+          <div class="feat-card">
+            <h4>Browser Caption Editor</h4>
+            <p>Fix any misspelled word, switch preset styles, or change brand highlight colors and re-render in seconds.</p>
+          </div>
+          <div class="feat-card">
+            <h4>Clip Anything Prompt</h4>
+            <p>Filter 2-hour podcasts by topic keywords to extract only the exact moments your audience cares about.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="tab-vault" class="tab-content" style="display:none;">
+      <div class="section-bar">
+        <div class="section-title">Published Clips</div>
+      </div>
+      <div class="video-grid">
+        {% if vault_items %}
+          {% for item in vault_items %}
+            <div class="card">
+              <div class="video-viewport" style="aspect-ratio: {{ (item.aspect_ratio or '9:16').replace(':', ' / ') }};">
+                {% if item.virality_score %}
+                  <div class="score-badge">{{ item.virality_score.overall_score }} / 100</div>
+                {% endif %}
+                <video controls preload="none" poster="/thumbnail/{{ item.id }}?v={{ item.created_at }}">
+                  <source src="/video/{{ item.id }}?v={{ item.created_at }}" type="video/mp4">
+                </video>
+              </div>
+              <div class="card-body">
+                <div class="video-title">{{ item.title }}</div>
+                <div class="card-actions">
+                  <a href="/video/{{ item.id }}?download=1" class="btn btn-sm" style="flex:1;">Export</a>
+                  {% if item.youtube_url %}
+                    <a href="{{ item.youtube_url }}" target="_blank" class="btn btn-primary btn-sm" style="flex:1;">View</a>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-box">
+            <p style="font-size:0.86rem;">Published clips will appear here.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="channelsModal">
+    <div class="modal">
+      <h3>Connected Accounts</h3>
+      <p style="color:var(--muted); font-size:0.82rem; margin-bottom:16px;">Connect a social channel when you want to publish directly.</p>
+
+      <div style="margin-bottom:12px; padding:12px; background:var(--bg); border-radius:10px; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.86rem; font-weight:600;">YouTube</span>
+        {% if is_connected %}
+          <span style="color:var(--green); font-size:0.78rem; font-weight:600;">Connected</span>
+        {% else %}
+          <a href="/connect_youtube" class="btn btn-primary btn-sm">Connect</a>
+        {% endif %}
+      </div>
+
+      <div style="padding:12px; background:var(--bg); border-radius:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span style="font-size:0.86rem; font-weight:600;">Instagram</span>
+          {% if is_ig_connected %}
+            <span style="color:#f472b6; font-size:0.78rem; font-weight:600;">@{{ ig_username }}</span>
+          {% else %}
+            <span style="color:var(--dim); font-size:0.76rem;">Not connected</span>
+          {% endif %}
+        </div>
+        <input type="text" id="igUser" placeholder="Instagram username">
+        <input type="password" id="igPass" placeholder="Instagram password">
+        <button class="btn btn-primary btn-sm" style="width:100%;" onclick="submitInstagramLogin()">Connect Instagram</button>
+      </div>
+
+      <button class="btn btn-sm" style="width:100%; margin-top:12px;" onclick="closeChannelsModal()">Close</button>
+    </div>
+  </div>
+
+  {% if is_owner_ui %}
+  <!-- AI Engines & Free BYOK Modal (Owner/Admin Only) -->
+  <div class="modal-backdrop" id="aiEnginesModal">
+    <div class="modal" style="max-width: 560px; max-height: 88vh; overflow-y: auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <h3 style="margin:0;">Free AI Engines & BYOK</h3>
+        <span id="aiCatalogMeta" style="font-size:0.74rem; color:var(--muted);">Loading catalog...</span>
+      </div>
+      <p style="color:var(--muted); font-size:0.8rem; margin-bottom:12px;">
+        Pool free no-card LLM keys or a local Free-LLM / Lapwing router for $0 semantic clipping, virality scoring, and re-hooking.
+      </p>
+
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button class="btn btn-sm" id="aiProbeBtn" style="flex:1;" onclick="probeAiEngines()">Probe Active Keys</button>
+        <button class="btn btn-sm" id="aiSyncBtn" style="flex:1;" onclick="syncAiCatalog()">Sync 88-Provider Catalog</button>
+      </div>
+
+      <div id="aiProvidersList" style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:14px; font-size:0.8rem;">
+        <div style="color:var(--muted);">Checking configured engines...</div>
+      </div>
+
+      <div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:14px;">
+        <div style="font-size:0.82rem; font-weight:600; margin-bottom:8px;">Add / Update Your Free Key (BYOK)</div>
+        <select id="byokKeySelect" class="select-pill" style="width:100%; margin-bottom:8px;">
+          <option value="GROQ_API_KEY">Groq (GROQ_API_KEY)</option>
+          <option value="GEMINI_API_KEY">Google AI Studio (GEMINI_API_KEY)</option>
+          <option value="OPENROUTER_API_KEY">OpenRouter :free (OPENROUTER_API_KEY)</option>
+          <option value="CEREBRAS_API_KEY">Cerebras (CEREBRAS_API_KEY)</option>
+          <option value="KILO_API_KEY">Kilo AI Gateway (KILO_API_KEY)</option>
+          <option value="NVIDIA_API_KEY">NVIDIA NIM (NVIDIA_API_KEY)</option>
+          <option value="MISTRAL_API_KEY">Mistral (MISTRAL_API_KEY)</option>
+          <option value="COHERE_API_KEY">Cohere (COHERE_API_KEY)</option>
+          <option value="FREE_LLM_ROUTER_URL">Local Free-LLM Router URL (http://127.0.0.1:4000/v1)</option>
+          <option value="LAPWING_BASE_URL">Local Lapwing Gateway URL (http://127.0.0.1:8399/v1)</option>
+          <option value="OLLAMA_MODEL">Local Ollama Model (e.g. qwen2.5:7b)</option>
+        </select>
+        <input type="password" id="byokKeyInput" placeholder="Paste API key or local URL (leave blank + Remove to clear)">
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary btn-sm" id="byokSaveBtn" style="flex:1;" onclick="saveByokKey(false)">Save Key</button>
+          <button class="btn btn-sm btn-ghost" onclick="saveByokKey(true)">Remove Key</button>
+        </div>
+        <div id="byokSavedList" style="margin-top:8px; font-size:0.74rem; color:var(--muted);"></div>
+      </div>
+
+      <div style="font-size:0.82rem; font-weight:600; margin-bottom:6px;">Top Permanent / No-Card Providers</div>
+      <div id="aiCatalogList" style="max-height:170px; overflow-y:auto; background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:8px; font-size:0.76rem;">
+        <div style="color:var(--muted);">Loading catalog...</div>
+      </div>
+
+      <button class="btn btn-sm" style="width:100%; margin-top:12px;" onclick="closeAiEnginesModal()">Close</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Brand Kit Modal -->
+  <div class="modal-backdrop" id="brandKitModal">
+    <div class="modal">
+      <h3>Brand Kit</h3>
+      <p style="color:var(--muted); font-size:0.82rem; margin-bottom:16px;">Apply your custom handle watermark and caption highlight color across new clips.</p>
+      <label style="display:block;font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Watermark Text / Handle</label>
+      <input type="text" id="brandWatermarkInput" value="{{ config.get('brand_watermark') or config.get('watermark_text', 'HOOKLAB') }}" placeholder="e.g. @yourhandle">
+      <label style="display:block;font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Caption Highlight Color</label>
+      <input type="color" id="brandColorInput" value="{{ config.get('brand_color') or '#00FF7F' }}" style="height:42px;padding:4px;cursor:pointer;">
+      <button class="btn btn-primary btn-sm" style="width:100%;" onclick="saveBrandKit()">Save Brand Kit</button>
+      <button class="btn btn-sm" style="width:100%; margin-top:8px;" onclick="closeBrandKitModal()">Close</button>
+    </div>
+  </div>
+
+  <!-- Browser Transcript & Caption Editor Modal -->
+  <div class="modal-backdrop" id="captionEditorModal">
+    <div class="modal" style="max-width: 520px;">
+      <h3>Edit Captions & Transcript</h3>
+      <p style="color:var(--muted); font-size:0.8rem; margin-bottom:14px;">Fix any misspelled words or change caption colors, then re-render in seconds.</p>
+      <input type="hidden" id="ceStageId">
+      <label style="display:block;font-size:0.76rem;color:var(--muted);margin-bottom:4px;">Transcript Words</label>
+      <textarea id="ceTranscript" rows="5" style="width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:10px;border-radius:8px;font-size:0.86rem;margin-bottom:12px;resize:vertical;"></textarea>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div>
+          <label style="display:block;font-size:0.76rem;color:var(--muted);margin-bottom:4px;">Style Preset</label>
+          <select id="cePreset" class="select-pill" style="width:100%;">
+            <option value="opus_hormozi">Hormozi Pro</option>
+            <option value="neon_kinetic">Neon Kinetic</option>
+            <option value="organic_handwritten">Handwritten</option>
+            <option value="minimalist_glow">Minimalist</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:0.76rem;color:var(--muted);margin-bottom:4px;">Highlight Color</label>
+          <input type="color" id="ceColor" value="#00FF7F" style="height:36px;padding:2px;margin:0;cursor:pointer;">
+        </div>
+      </div>
+      <label style="display:block;font-size:0.76rem;color:var(--muted);margin-bottom:4px;">Watermark</label>
+      <input type="text" id="ceWatermark" placeholder="HOOKLAB">
+      <button class="btn btn-primary btn-sm" id="ceSaveBtn" style="width:100%;" onclick="saveCaptionEdits()">Apply & Re-Render</button>
+      <button class="btn btn-sm" style="width:100%; margin-top:8px;" onclick="closeCaptionEditor()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Custom Schedule Settings Modal -->
+  <div class="modal-backdrop" id="scheduleSettingsModal">
+    <div class="modal" style="max-width: 460px;">
+      <h3>Your Auto-Schedule Rules</h3>
+      <p style="color:var(--muted); font-size:0.82rem; margin-bottom:16px;">Choose your timezone, how many clips to post per day, and your preferred posting times.</p>
+      <label style="display:block;font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Timezone</label>
+      <select id="ssTimezone" class="select-pill" style="width:100%; margin-bottom:12px;">
+        <option value="browser">Browser Local Time (Auto)</option>
+        <option value="330|IST">IST (UTC+05:30)</option>
+        <option value="0|UTC">UTC (UTC+00:00)</option>
+        <option value="-300|EST">EST (UTC-05:00)</option>
+        <option value="-480|PST">PST (UTC-08:00)</option>
+        <option value="240|GST">Dubai GST (UTC+04:00)</option>
+        <option value="60|BST">London BST (UTC+01:00)</option>
+      </select>
+      <label style="display:block;font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Max Clips Per Day (1–10)</label>
+      <input type="number" id="ssPerDay" min="1" max="10" value="3">
+      <label style="display:block;font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Daily Posting Times (24h HH:MM, comma-separated)</label>
+      <input type="text" id="ssSlots" placeholder="09:00, 14:30, 20:00">
+      <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;">
+        <input type="time" id="ssAddTime" style="margin:0; flex:1;">
+        <button type="button" class="btn btn-sm" onclick="appendScheduleSlot()">+ Add Time</button>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--muted); margin-bottom:14px; cursor:pointer;">
+        <input type="checkbox" id="ssRebalance" checked style="width:auto; margin:0;">
+        <span>Apply & rebalance all pending clips to these times now</span>
+      </label>
+      <button class="btn btn-primary btn-sm" id="ssSaveBtn" style="width:100%;" onclick="saveScheduleSettings()">Save Schedule</button>
+      <button class="btn btn-sm" style="width:100%; margin-top:8px;" onclick="closeScheduleModal()">Close</button>
+    </div>
+  </div>
+
+  <!-- Per-Clip Schedule Picker Modal -->
+  <div class="modal-backdrop" id="clipScheduleModal">
+    <div class="modal">
+      <h3>Schedule Clip</h3>
+      <p style="color:var(--muted); font-size:0.82rem; margin-bottom:16px;">Pick the exact date and time you want this clip published.</p>
+      <input type="hidden" id="csStageId">
+      <label style="display:block;font-size:0.78rem;color:var(--muted);margin-bottom:4px;">Publish Date & Time (Your Local Time)</label>
+      <input type="datetime-local" id="csDateTime">
+      <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--muted); margin-bottom:14px; cursor:pointer;">
+        <input type="checkbox" id="csApproveYt" style="width:auto; margin:0;">
+        <span>Also push scheduled release to connected YouTube / Instagram</span>
+      </label>
+      <button class="btn btn-primary btn-sm" id="csSaveBtn" style="width:100%;" onclick="saveClipSchedule(false)">Save Custom Time</button>
+      <button class="btn btn-sm" style="width:100%; margin-top:8px;" onclick="saveClipSchedule(true)">Auto-Assign Next Slot</button>
+      <button class="btn btn-sm btn-ghost" style="width:100%; margin-top:6px;" onclick="closeClipScheduleModal()">Cancel</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const countSel = document.getElementById('clipCountSelect');
+    const startInp = document.getElementById('clipStart');
+    countSel.addEventListener('change', () => {
+      startInp.style.display = countSel.value === '1' ? 'inline-block' : 'none';
+    });
+
+    function selectMode(btn, mode) {
+      document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      const sub = document.getElementById('modeSubtitle');
+      if (mode === 'reframe') {
+        sub.textContent = 'Automatically tracks faces, 2-speaker podcasts, and fast motion subjects in 9:16, 1:1, or 16:9.';
+        document.getElementById('layoutSelect').focus();
+      } else if (mode === 'captions') {
+        sub.textContent = 'Word-by-word animated captions in 99+ languages with one-click English translation.';
+        document.getElementById('languageSelect').focus();
+      } else if (mode === 'topic') {
+        sub.textContent = 'Type any topic below to extract only the exact moments you want from long videos.';
+        document.getElementById('topicPromptInput').focus();
+      } else {
+        sub.textContent = 'AI Virality Scoring, Face & Motion Reframing, and dynamic captions in 99+ languages.';
+        document.getElementById('clipUrl').focus();
+      }
+    }
+
+    function setDemoMode(mode) {
+      const frame = document.getElementById('demoFrame');
+      const lbl = document.getElementById('demoLabel');
+      const cap = document.getElementById('demoCaption');
+      const exp = document.getElementById('demoExplain');
+      if (mode === 'split') {
+        frame.style.width = '148px';
+        lbl.textContent = '2-SPEAKER SPLIT · 9:16';
+        cap.innerHTML = 'BOTH SPEAKERS <span>IN FRAME</span>';
+        exp.textContent = 'When two speakers are detected on left and right, HookLab stacks them into a clean 50/50 vertical split-screen.';
+      } else if (mode === 'motion') {
+        frame.style.width = '138px';
+        lbl.textContent = 'MOTION TRACK · REFRAME';
+        cap.innerHTML = 'NO FACE NEEDED · <span>ACTION LOCK</span>';
+        exp.textContent = 'For sports, gameplay, or product shots without faces, OpenCV motion saliency tracks the main moving object automatically.';
+      } else if (mode === 'square') {
+        frame.style.width = '220px';
+        lbl.textContent = 'LINKEDIN / X · 1:1 SQUARE';
+        cap.innerHTML = 'MULTI-RATIO <span>EXPORT</span>';
+        exp.textContent = 'Switch between 9:16 Vertical, 1:1 Square, and 16:9 Landscape from the options bar above.';
+      } else {
+        frame.style.width = '138px';
+        lbl.textContent = 'AI FACE LOCK · 9:16';
+        cap.innerHTML = 'THIS CHANGES <span>EVERYTHING</span>';
+        exp.textContent = 'HookLab samples keyframes across your 16:9 video, locks smoothly onto the active speaker, and removes 0.75s+ dead air.';
+      }
+    }
+
+    const demoWords = ['THIS CHANGES <span>EVERYTHING</span>', 'WATCH THE <span>REFRAME</span>', 'ZERO DEAD <span>AIR</span>'];
+    let demoIdx = 0;
+    setInterval(() => {
+      demoIdx = (demoIdx + 1) % demoWords.length;
+      const cap = document.getElementById('demoCaption');
+      if (cap && document.getElementById('demoLabel').textContent.includes('FACE LOCK')) {
+        cap.innerHTML = demoWords[demoIdx];
+      }
+    }, 2200);
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3500);
+    }
+
+    async function safeJson(res) {
+      try {
+        const ct = res.headers.get('content-type') || '';
+        if (ct.includes('application/json')) return await res.json();
+      } catch (e) {}
+      return { error: 'Server error (' + res.status + ')' };
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.nav-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).style.display = 'block';
+      const btn = document.getElementById('tab-btn-' + tabId.replace('tab-', ''));
+      if (btn) btn.classList.add('active');
+    }
+
+    async function toggleConfig(key, val) {
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: val })
+      });
+      if (res.status === 401) {
+        showToast('Log in to save preferences');
+        return;
+      }
+      if (res.ok) showToast('Preferences saved');
+    }
+
+    async function submitSmartClips() {
+      const url = document.getElementById('clipUrl').value.trim();
+      if (!url) { showToast('Paste a video URL first'); return; }
+      const count = parseInt(countSel.value, 10);
+      const caption_preset = document.getElementById('subtitlePresetSelect').value;
+      const layout = document.getElementById('layoutSelect').value;
+      const language = document.getElementById('languageSelect').value;
+      const caption_task = document.getElementById('taskSelect').value;
+      const aspect_ratio = document.getElementById('aspectRatioSelect').value;
+      const topic_prompt = document.getElementById('topicPromptInput').value.trim();
+
+      const btn = document.getElementById('generateBtn');
+      btn.disabled = true;
+      btn.textContent = 'Starting...';
+
+      const endpoint = count === 1 ? '/api/clip' : '/api/batch_clip';
+      const body = count === 1
+        ? { url, start_time: startInp.value || '00:01:00', duration: 35, caption_preset, layout, language, caption_task, aspect_ratio }
+        : { url, num_clips: count, caption_preset, layout, language, caption_task, aspect_ratio, topic_prompt };
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const ct = res.headers.get('content-type') || '';
+        const data = ct.includes('application/json') ? await res.json() : { error: 'Server error (' + res.status + ')' };
+        if (res.status === 401 && data.login_url) {
+          showToast(data.error || 'Please log in first');
+          setTimeout(() => { window.location.href = data.login_url; }, 1000);
+          return;
+        }
+        if (res.status === 402 && data.upgrade_url) {
+          showToast(data.error);
+          setTimeout(() => { window.location.href = data.upgrade_url; }, 1400);
+          return;
+        }
+        if (!res.ok || data.error) {
+          showToast(data.error || 'Could not start clipping');
+          return;
+        }
+        showToast('Clipping job started');
+        sawRunningJob = false;
+        document.getElementById('jobProgressCard').style.display = 'block';
+        pollJobProgress();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Get clips';
+      }
+    }
+
+    async function submitUploadedVideo(file) {
+      const fileInp = document.getElementById('videoFileInput');
+      if (!file) return;
+      const form = new FormData();
+      form.append('video', file);
+      form.append('num_clips', countSel.value);
+      form.append('caption_preset', document.getElementById('subtitlePresetSelect').value);
+      form.append('layout', document.getElementById('layoutSelect').value);
+      form.append('language', document.getElementById('languageSelect').value);
+      form.append('caption_task', document.getElementById('taskSelect').value);
+      form.append('aspect_ratio', document.getElementById('aspectRatioSelect').value);
+      form.append('topic_prompt', document.getElementById('topicPromptInput').value.trim());
+      form.append('start_time', startInp.value || '00:00:05');
+
+      showToast('Uploading video...');
+      try {
+        const res = await fetch('/api/upload_clip', { method: 'POST', body: form });
+        const ct = res.headers.get('content-type') || '';
+        const data = ct.includes('application/json') ? await res.json() : { error: 'Upload failed (' + res.status + ')' };
+        if (res.status === 401 && data.login_url) {
+          showToast(data.error || 'Please log in first');
+          setTimeout(() => { window.location.href = data.login_url; }, 1000);
+          return;
+        }
+        if (res.status === 402 && data.upgrade_url) {
+          showToast(data.error);
+          setTimeout(() => { window.location.href = data.upgrade_url; }, 1400);
+          return;
+        }
+        if (!res.ok || data.error) {
+          showToast(data.error || 'Upload failed');
+          return;
+        }
+        showToast('Uploaded! Generating viral clips...');
+        sawRunningJob = false;
+        document.getElementById('jobProgressCard').style.display = 'block';
+        pollJobProgress();
+      } finally {
+        if (fileInp) fileInp.value = '';
+      }
+    }
+
+    async function promptRename(stageId) {
+      const el = document.getElementById('title-' + stageId);
+      const span = el.querySelector('span');
+      const current = span.textContent.trim();
+      const next = prompt('Edit clip title:', current);
+      if (!next || next.trim() === current) return;
+      const res = await fetch('/api/update/' + stageId, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: next.trim() })
+      });
+      if (res.ok) {
+        span.textContent = next.trim();
+        showToast('Title updated');
+      }
+    }
+
+    async function publishNow(stageId) {
+      showToast('Publishing clip...');
+      const res = await fetch('/api/publish_now/' + stageId, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      const data = await safeJson(res);
+      if (res.status === 401) {
+        showToast(data.error || 'Please log in first');
+        setTimeout(() => { window.location.href = '/login'; }, 900);
+        return;
+      }
+      showToast(data.message || data.error || 'Done');
+      if (res.ok && data.success) setTimeout(() => window.location.reload(), 1200);
+    }
+
+    async function deleteVideo(stageId) {
+      if (!confirm('Delete this clip?')) return;
+      const res = await fetch('/api/delete/' + stageId, { method: 'POST' });
+      if (res.ok) {
+        const card = document.getElementById('card-' + stageId);
+        if (card) card.remove();
+        showToast('Clip deleted');
+      }
+    }
+
+    function openChannelsModal() { document.getElementById('channelsModal').style.display = 'flex'; }
+    function closeChannelsModal() { document.getElementById('channelsModal').style.display = 'none'; }
+
+    function openBrandKitModal() { document.getElementById('brandKitModal').style.display = 'flex'; }
+    function closeBrandKitModal() { document.getElementById('brandKitModal').style.display = 'none'; }
+
+    function closeScheduleModal() { document.getElementById('scheduleSettingsModal').style.display = 'none'; }
+    async function openScheduleModal() {
+      document.getElementById('scheduleSettingsModal').style.display = 'flex';
+      try {
+        const res = await fetch('/api/schedule/settings');
+        if (!res.ok) return;
+        const d = await res.json();
+        document.getElementById('ssPerDay').value = d.shorts_per_day || 3;
+        document.getElementById('ssSlots').value = (d.schedule_slots || []).join(', ');
+        const key = (d.timezone_offset_minutes ?? 330) + '|' + (d.timezone_label || 'IST');
+        const sel = document.getElementById('ssTimezone');
+        const hasOpt = Array.from(sel.options).some(o => o.value === key);
+        sel.value = hasOpt ? key : 'browser';
+      } catch (e) {}
+    }
+
+    function appendScheduleSlot() {
+      const t = document.getElementById('ssAddTime').value;
+      if (!t) return;
+      const inp = document.getElementById('ssSlots');
+      const existing = inp.value.split(',').map(s => s.trim()).filter(Boolean);
+      if (!existing.includes(t)) existing.push(t);
+      existing.sort();
+      inp.value = existing.join(', ');
+    }
+
+    async function saveScheduleSettings() {
+      const btn = document.getElementById('ssSaveBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        const tzChoice = document.getElementById('ssTimezone').value;
+        let timezone_offset_minutes, timezone_label;
+        if (tzChoice === 'browser') {
+          timezone_offset_minutes = -new Date().getTimezoneOffset();
+          timezone_label = '';
+        } else {
+          const parts = tzChoice.split('|');
+          timezone_offset_minutes = parseInt(parts[0], 10);
+          timezone_label = parts[1] || '';
+        }
+        const res = await fetch('/api/schedule/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            schedule_slots: document.getElementById('ssSlots').value,
+            shorts_per_day: parseInt(document.getElementById('ssPerDay').value, 10) || 3,
+            timezone_offset_minutes,
+            timezone_label,
+            rebalance: document.getElementById('ssRebalance').checked
+          })
+        });
+        const d = await res.json();
+        if (res.status === 401) {
+          showToast(d.error || 'Please log in first');
+          setTimeout(() => { window.location.href = '/login'; }, 1000);
+          return;
+        }
+        if (!res.ok || !d.success) {
+          showToast(d.error || 'Could not save schedule');
+          return;
+        }
+        showToast('Schedule saved!');
+        closeScheduleModal();
+        if (document.getElementById('ssRebalance').checked) {
+          setTimeout(() => window.location.reload(), 700);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Schedule';
+      }
+    }
+
+    function openClipScheduleModal(stageId, publishAtIso) {
+      document.getElementById('csStageId').value = stageId;
+      let dt = publishAtIso ? new Date(publishAtIso) : new Date(Date.now() + 3600 * 1000);
+      if (isNaN(dt.getTime())) dt = new Date(Date.now() + 3600 * 1000);
+      const localDt = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      document.getElementById('csDateTime').value = localDt;
+      document.getElementById('clipScheduleModal').style.display = 'flex';
+    }
+    function closeClipScheduleModal() { document.getElementById('clipScheduleModal').style.display = 'none'; }
+
+    async function saveClipSchedule(autoNext) {
+      const stageId = document.getElementById('csStageId').value;
+      const btn = document.getElementById('csSaveBtn');
+      btn.disabled = true;
+      try {
+        const payload = {
+          auto_next: !!autoNext,
+          approve_yt: document.getElementById('csApproveYt').checked
+        };
+        if (!autoNext) {
+          const val = document.getElementById('csDateTime').value;
+          if (!val) { showToast('Pick a date & time first'); return; }
+          payload.target_utc_iso = new Date(val).toISOString();
+        }
+        const res = await fetch('/api/staged/' + stageId + '/schedule', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const d = await safeJson(res);
+        if (res.status === 401) {
+          showToast(d.error || 'Please log in first');
+          setTimeout(() => { window.location.href = '/login'; }, 1000);
+          return;
+        }
+        if (!res.ok || !d.success) {
+          showToast(d.error || 'Could not schedule clip');
+          return;
+        }
+        const slotEl = document.querySelector('#slot-' + stageId + ' span');
+        if (slotEl && d.scheduled_display) slotEl.textContent = d.scheduled_display;
+        showToast(d.message || 'Scheduled!');
+        closeClipScheduleModal();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    {% if is_owner_ui %}
+    async function openAiEnginesModal() {
+      document.getElementById('aiEnginesModal').style.display = 'flex';
+      await Promise.all([refreshAiStatus(), loadAiCatalog()]);
+    }
+    function closeAiEnginesModal() { document.getElementById('aiEnginesModal').style.display = 'none'; }
+
+    function escAi(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function safeAiUrl(u) {
+      const s = String(u || '').trim();
+      return (s.startsWith('https://') || s.startsWith('http://')) ? s : '';
+    }
+
+    function renderAiStatus(data) {
+      const dot = document.getElementById('aiStatusDot');
+      if (dot) dot.style.background = (data.configured_count > 0) ? '#10b981' : '#f59e0b';
+
+      const cat = data.catalog || {};
+      const meta = document.getElementById('aiCatalogMeta');
+      if (meta) {
+        meta.textContent = cat.synced
+          ? `${cat.openai_no_card_count || 0} no-card · ${cat.model_count || 0} models`
+          : 'Catalog not synced';
+      }
+
+      const listEl = document.getElementById('aiProvidersList');
+      const providers = data.providers || [];
+      if (!providers.length) {
+        listEl.innerHTML = '<div style="color:var(--muted);">No LLM keys configured yet. Add any free key below to enable AI semantic clipping, scoring & re-hooking.</div>';
+      } else {
+        listEl.innerHTML = providers.map(p => {
+          const badgeColor = p.probe_status === 'ok' ? '#10b981' : (p.status === 'cooldown' ? '#ef4444' : '#f59e0b');
+          const lat = p.latency_ms != null ? ` · ${Number(p.latency_ms)}ms` : '';
+          const err = p.probe_error ? ` (${escAi(p.probe_error)})` : (p.cooldown_seconds ? ` (cooldown ${Number(p.cooldown_seconds)}s)` : '');
+          return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05);">
+            <div><strong>${escAi(p.name)}</strong> <span style="color:var(--muted);">· ${escAi(p.model)}</span></div>
+            <div style="color:${badgeColor};font-weight:600;white-space:nowrap;">${escAi(p.probe_status || p.status)}${lat}${err}</div>
+          </div>`;
+        }).join('');
+      }
+
+      const byok = data.byok_keys || {};
+      const byokEntries = Object.entries(byok);
+      const savedEl = document.getElementById('byokSavedList');
+      if (savedEl) {
+        savedEl.textContent = byokEntries.length
+          ? 'Your saved BYOK: ' + byokEntries.map(([k, v]) => `${k}=${v}`).join(' | ')
+          : '';
+      }
+    }
+
+    async function refreshAiStatus() {
+      const res = await fetch('/api/llm/status');
+      if (res.ok) renderAiStatus(await res.json());
+    }
+
+    async function loadAiCatalog() {
+      const el = document.getElementById('aiCatalogList');
+      const res = await fetch('/api/llm/catalog?no_card=1&limit=18');
+      if (!res.ok) { el.textContent = 'Could not load catalog.'; return; }
+      const d = await res.json();
+      const items = d.providers || [];
+      el.innerHTML = items.map(p => {
+        const href = safeAiUrl(p.key_help_url);
+        const link = href
+          ? `<a href="${escAi(href)}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:none;font-weight:600;">Get Key ↗</a>`
+          : '';
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px solid rgba(255,255,255,0.05);">
+          <div><strong>${escAi(p.name)}</strong> <span style="color:var(--muted);">(${escAi(p.category)} · ${escAi(p.env_key)})</span></div>
+          <div style="white-space:nowrap;">${link}</div>
+        </div>`;
+      }).join('') || '<div style="color:var(--muted);">No providers found.</div>';
+    }
+
+    async function probeAiEngines() {
+      const btn = document.getElementById('aiProbeBtn');
+      btn.disabled = true; btn.textContent = 'Probing...';
+      try {
+        const res = await fetch('/api/llm/probe', { method: 'POST' });
+        const d = await res.json();
+        renderAiStatus(d);
+        showToast('Probe complete');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Probe Active Keys';
+      }
+    }
+
+    async function syncAiCatalog() {
+      const btn = document.getElementById('aiSyncBtn');
+      btn.disabled = true; btn.textContent = 'Syncing...';
+      try {
+        const res = await fetch('/api/llm/sync', { method: 'POST' });
+        const d = await res.json();
+        renderAiStatus(d);
+        await loadAiCatalog();
+        showToast('Free-LLM catalog synced');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Sync 88-Provider Catalog';
+      }
+    }
+
+    async function saveByokKey(isRemove) {
+      const keyName = document.getElementById('byokKeySelect').value;
+      const val = isRemove ? '' : document.getElementById('byokKeyInput').value.trim();
+      if (!isRemove && !val) {
+        showToast('Paste an API key or URL first');
+        return;
+      }
+      const res = await fetch('/api/llm/byok', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keys: { [keyName]: val } })
+      });
+      if (res.status === 401) {
+        showToast('Please log in to save your BYOK key');
+        setTimeout(() => { window.location.href = '/login'; }, 900);
+        return;
+      }
+      const d = await res.json();
+      if (res.ok && d.success) {
+        document.getElementById('byokKeyInput').value = '';
+        renderAiStatus(d);
+        showToast(isRemove ? `Removed ${keyName}` : `Saved ${keyName}`);
+      } else {
+        showToast(d.error || 'Could not update key');
+      }
+    }
+    {% endif %}
+
+    async function saveBrandKit() {
+      const brand_watermark = document.getElementById('brandWatermarkInput').value.trim() || 'HOOKLAB';
+      const brand_color = document.getElementById('brandColorInput').value;
+      const res = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ brand_watermark, brand_color })
+      });
+      if (res.status === 401) {
+        showToast('Please log in to save your Brand Kit');
+        setTimeout(() => { window.location.href = '/login'; }, 1000);
+        return;
+      }
+      if (res.ok) {
+        showToast('Brand Kit saved');
+        closeBrandKitModal();
+      } else {
+        showToast('Could not save Brand Kit');
+      }
+    }
+
+    async function openCaptionEditor(stageId) {
+      document.getElementById('ceStageId').value = stageId;
+      document.getElementById('ceTranscript').value = 'Loading...';
+      document.getElementById('captionEditorModal').style.display = 'flex';
+      const res = await fetch('/api/staged/' + stageId + '/captions');
+      const d = await safeJson(res);
+      if (!res.ok) {
+        showToast(d.error || 'Could not load captions');
+        closeCaptionEditor();
+        return;
+      }
+      document.getElementById('ceTranscript').value = d.transcript || '';
+      document.getElementById('cePreset').value = d.caption_preset || 'opus_hormozi';
+      document.getElementById('ceColor').value = d.highlight_color || '#00FF7F';
+      document.getElementById('ceWatermark').value = d.watermark_text || 'HOOKLAB';
+    }
+    function closeCaptionEditor() { document.getElementById('captionEditorModal').style.display = 'none'; }
+
+    async function saveCaptionEdits() {
+      const stageId = document.getElementById('ceStageId').value;
+      const btn = document.getElementById('ceSaveBtn');
+      btn.disabled = true;
+      btn.textContent = 'Re-rendering...';
+      try {
+        const res = await fetch('/api/staged/' + stageId + '/captions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            transcript: document.getElementById('ceTranscript').value,
+            caption_preset: document.getElementById('cePreset').value,
+            highlight_color: document.getElementById('ceColor').value,
+            watermark_text: document.getElementById('ceWatermark').value
+          })
+        });
+        const d = await safeJson(res);
+        if (!res.ok || !d.success) {
+          showToast(d.error || 'Re-render failed');
+          return;
+        }
+        showToast('Captions updated!');
+        closeCaptionEditor();
+        window.location.reload();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Apply & Re-Render';
+      }
+    }
+
+    async function submitInstagramLogin() {
+      const username = document.getElementById('igUser').value.trim();
+      const password = document.getElementById('igPass').value;
+      const res = await fetch('/api/instagram/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await safeJson(res);
+      if (res.status === 401) {
+        showToast(data.error || 'Please log in first');
+        setTimeout(() => { window.location.href = '/login'; }, 900);
+        return;
+      }
+      showToast(data.message || data.error || 'Updated');
+      if (res.ok && data.success) closeChannelsModal();
+    }
+
+    let sawRunningJob = false;
+    async function pollJobProgress() {
+      try {
+        const res = await fetch('/api/job_status');
+        const j = await res.json();
+        if (j.is_running) {
+          sawRunningJob = true;
+          document.getElementById('jobProgressCard').style.display = 'block';
+          document.getElementById('jobSourceTitle').textContent = j.source_title || 'Processing video...';
+          const pct = Math.max(5, Math.min(100, Math.round(j.progress_pct || 10)));
+          document.getElementById('progressBarFill').style.width = pct + '%';
+          document.getElementById('jobPctLabel').textContent = pct + '%';
+          document.getElementById('currentSubStep').textContent = j.sub_step || j.stage_label || 'Rendering...';
+
+          const st = (j.stage || '').toLowerCase();
+          document.getElementById('st-ingest').classList.toggle('active', st === 'downloading');
+          document.getElementById('st-transcribe').classList.toggle('active', st === 'subtitles');
+          document.getElementById('st-reframe').classList.toggle('active', st === 'splitting');
+          document.getElementById('st-render').classList.toggle('active', st === 'staging' || st === 'audio');
+
+          setTimeout(pollJobProgress, 2000);
+        } else if (document.getElementById('jobProgressCard').style.display === 'block') {
+          if (j.error) {
+            sawRunningJob = false;
+            document.getElementById('jobProgressCard').style.display = 'none';
+            showToast('Error: ' + j.error);
+          } else if (sawRunningJob) {
+            window.location.reload();
+          } else {
+            setTimeout(pollJobProgress, 1000);
+          }
+        }
+      } catch (e) {}
+    }
+    pollJobProgress();
+  </script>
+</body>
+</html>
