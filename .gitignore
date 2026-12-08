@@ -1,0 +1,26 @@
+# Environments & Secrets
+.env
+.env.*
+!.env.example
+client_secret.json
+*.pickle
+ig_session.json
+
+# Runtime Outputs, DBs & Media
+output/
+staged/
+staged_users/
+staged_speed/
+cloudflared.exe
+*.mp4
+*.mkv
+*.mov
+*.webm
+
+# Python & Local Artifacts
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.DS_Store
+debug_login.py
