@@ -89,6 +89,77 @@ def _list_youtube_uploads(youtube) -> tuple[dict | None, list[dict]]:
     return channel, videos
 
 
+def resolve_remote_accounts(channel_id: str) -> dict:
+    """Resolves connected YouTube channel & Instagram account IDs before destructive actions."""
+    profile = get_profile(channel_id)
+    result: dict[str, dict | None] = {"youtube": None, "instagram": None}
+
+    if profile["token_pickle"].exists():
+        try:
+            from uploader import get_authenticated_service
+            youtube = get_authenticated_service(channel_id=channel_id)
+            if youtube:
+                channel, videos = _list_youtube_uploads(youtube)
+                if channel:
+                    result["youtube"] = {
+                        "id": str(channel.get("id") or ""),
+                        "title": str(channel.get("snippet", {}).get("title") or "Unknown"),
+                        "video_count": len(videos),
+                    }
+        except Exception as exc:
+            result["youtube"] = {"id": "", "title": f"Error resolving ({exc})", "error": True}
+
+    if profile["ig_session"].exists():
+        try:
+            from instagram_publisher import get_instagram_client
+            cl = get_instagram_client(channel_id=channel_id)
+            uid = getattr(cl, "user_id", None)
+            if uid:
+                uname = str(getattr(cl, "username", "") or "")
+                try:
+                    info = cl.account_info()
+                    uname = str(getattr(info, "username", uname) or uname)
+                except Exception:
+                    pass
+                result["instagram"] = {"id": str(uid), "username": uname or f"user_{uid}"}
+        except Exception as exc:
+            result["instagram"] = {"id": "", "username": f"Error resolving ({exc})", "error": True}
+
+    return result
+
+
+def _verify_expected_accounts(resolved: dict, expected_yt_id: str | None, expected_ig_id: str | None, unattended: bool) -> bool:
+    """Verifies resolved remote account IDs against expected IDs (mandatory in --yes mode)."""
+    yt = resolved.get("youtube")
+    ig = resolved.get("instagram")
+
+    if yt:
+        if yt.get("error") or not yt.get("id"):
+            print("[ABORT] Connected YouTube credentials could not be resolved cleanly before wipe.")
+            return False
+        if unattended and not expected_yt_id:
+            print(f"[ABORT] Unattended --yes requires --expected-yt-id={yt['id']} to verify YouTube channel '{yt['title']}'.")
+            return False
+        if expected_yt_id and expected_yt_id.strip() != yt["id"]:
+            print(f"[ABORT] YouTube channel mismatch: expected '{expected_yt_id.strip()}', resolved '{yt['id']}' ({yt['title']}).")
+            return False
+
+    if ig:
+        if ig.get("error") or not ig.get("id"):
+            print("[ABORT] Connected Instagram credentials could not be resolved cleanly before wipe.")
+            return False
+        if unattended and not expected_ig_id:
+            print(f"[ABORT] Unattended --yes requires --expected-ig-id={ig['id']} (or @{ig['username']}) to verify Instagram account.")
+            return False
+        if expected_ig_id:
+            exp = expected_ig_id.strip().lstrip("@").lower()
+            if exp not in (ig["id"].lower(), ig["username"].lower()):
+                print(f"[ABORT] Instagram account mismatch: expected '{expected_ig_id.strip()}', resolved id={ig['id']} (@{ig['username']}).")
+                return False
+
+    return True
+
+
 def wipe_youtube(channel_id: str, dry_run: bool = False) -> tuple[bool, int]:
     """Deletes all videos on the authenticated YouTube channel for `channel_id`."""
     from uploader import get_authenticated_service
@@ -470,7 +541,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--ig-username", default=None, help="Optional new Instagram @username (disabled by default)")
     parser.add_argument("--keep-shared-logs", action="store_true", help="Only wipe this channel's staged_dir locally")
     parser.add_argument("--dry-run", action="store_true", help="Preview every action without modifying anything")
-    parser.add_argument("--yes", action="store_true", help="Skip confirmation prompt for destructive deletion")
+    parser.add_argument("--yes", action="store_true", help="Skip confirmation prompt for destructive deletion (requires --expected-yt-id / --expected-ig-id)")
+    parser.add_argument("--expected-yt-id", default=None, help="Expected YouTube channel ID to verify before remote wipe")
+    parser.add_argument("--expected-ig-id", default=None, help="Expected Instagram user ID or @username to verify before remote wipe")
     return parser.parse_args()
 
 
@@ -495,12 +568,23 @@ def main() -> int:
     if args.bio:
         brand["ig_bio"] = args.bio
 
-    if do_wipe_remote and not args.dry_run and not args.yes:
-        print(f"WARNING: This will PERMANENTLY DELETE all YouTube videos & Instagram posts on '{args.channel}'.")
-        confirm = input("Type YES to proceed: ").strip()
-        if confirm != "YES":
-            print("Aborted by user.")
+    if do_wipe_remote and not args.dry_run:
+        resolved = resolve_remote_accounts(args.channel)
+        yt_info = resolved.get("youtube")
+        ig_info = resolved.get("instagram")
+        print(f"Target profile '{args.channel}' resolved remote accounts:")
+        print(f"  - YouTube  : {yt_info['title']} (ID: {yt_info['id']}, {yt_info.get('video_count', '?')} videos)" if yt_info else "  - YouTube  : (not connected)")
+        print(f"  - Instagram: @{ig_info['username']} (ID: {ig_info['id']})" if ig_info else "  - Instagram: (not connected)")
+
+        if not _verify_expected_accounts(resolved, args.expected_yt_id, args.expected_ig_id, unattended=bool(args.yes)):
             return 1
+
+        if not args.yes:
+            print(f"WARNING: This will PERMANENTLY DELETE all listed YouTube videos & Instagram posts on the resolved '{args.channel}' account(s) above.")
+            confirm = input("Type YES to proceed: ").strip()
+            if confirm != "YES":
+                print("Aborted by user.")
+                return 1
 
     assets = ensure_brand_assets(args.channel) if (do_rebrand and not args.dry_run) else {
         "avatar": BASE_DIR / "branding" / brand["avatar_filename"],
